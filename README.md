@@ -6,7 +6,7 @@
 <p align="center"><strong>Transforming lives through the ancient wisdom of Numerology, Vastu Shastra, and Energy Science.</strong></p>
 
 <p align="center">
-  <a href="https://divya-urja.web.app"><img src="https://img.shields.io/badge/Live%20Demo-https%3A%2F%2Fdivya--urja.web.app-teal?style=for-the-badge" alt="Live Demo" /></a>
+  <a href="https://divyaurja.in"><img src="https://img.shields.io/badge/Live%20Demo-https%3A%2F%2Fdivyaurja.in-teal?style=for-the-badge" alt="Live Demo" /></a>
 </p>
 
 <p align="center">

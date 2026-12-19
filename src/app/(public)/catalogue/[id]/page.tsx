@@ -3,6 +3,13 @@ import { getProductById, getProducts, getSiteSettings } from '@/services/firesto
 import ProductDetailClient from './ProductDetailClient';
 import type { Product } from '@/types';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://divyaurja.in').replace(/\/$/, '');
+
+function getShareableImageUrl(image?: string): string {
+  if (image && /^https?:\/\//i.test(image)) return image;
+  return `${SITE_URL}/og-image.png`;
+}
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }
@@ -30,32 +37,43 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!product) {
       return {
         title: 'Spiritual Product Details | Divya Urja Catalogue',
-        description: 'Explore energized Rudraksha, Crystals, Yantras and Gemstone remedies at Divya Urja.',
+        description:
+          'Explore energized Rudraksha, Crystals, Yantras and Gemstone remedies at Divya Urja.',
+        robots: id === 'placeholder' ? { index: false, follow: false } : undefined,
       };
     }
 
-    const title = `${product.name} | Buy Online | Divya Urja`;
-    const description = (product.description || '').slice(0, 160);
+    const canonicalUrl = `${SITE_URL}/catalogue/${encodeURIComponent(product.id)}`;
+    const productName = product.name.trim();
+    const title = `${productName} | Buy Online | Divya Urja`;
+    const description = (product.description || `Buy energized ${productName} online at Divya Urja.`).slice(0, 158);
+    const shareImage = getShareableImageUrl(product.image);
 
     return {
-      title,
+      title: {
+        absolute: title,
+      },
       description,
+      alternates: {
+        canonical: canonicalUrl,
+      },
       openGraph: {
         title,
         description,
-        images: product.image ? [{ url: product.image }] : [],
+        url: canonicalUrl,
+        images: [{ url: shareImage, alt: productName }],
         type: 'website',
       },
       twitter: {
         card: 'summary_large_image',
         title,
         description,
-        images: product.image ? [product.image] : [],
+        images: [shareImage],
       },
     };
   } catch {
     return {
-      title: 'Spiritual Product Details | Divya Urja',
+      title: 'Spiritual Product Details',
     };
   }
 }
@@ -94,12 +112,84 @@ export default async function ProductDetailPage({ params }: PageProps) {
     console.error('Error fetching product detail:', error);
   }
 
+  const canonicalUrl = product
+    ? `${SITE_URL}/catalogue/${encodeURIComponent(product.id)}`
+    : `${SITE_URL}/catalogue`;
+  const shareImage = getShareableImageUrl(product?.image);
+
+  const productJsonLd = product
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.name,
+        description: product.description || product.name,
+        image: [shareImage],
+        category: product.category,
+        brand: {
+          '@type': 'Brand',
+          name: 'Divya Urja',
+        },
+        offers: {
+          '@type': 'Offer',
+          url: canonicalUrl,
+          priceCurrency: 'INR',
+          price: product.price,
+          availability: product.inStock
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock',
+          itemCondition: 'https://schema.org/NewCondition',
+          seller: {
+            '@type': 'Organization',
+            name: 'Divya Urja',
+          },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingRate: {
+              '@type': 'MonetaryAmount',
+              value: 100,
+              currency: 'INR',
+            },
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'IN',
+            },
+          },
+        },
+      }
+    : null;
+
+  const breadcrumbJsonLd = product
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Catalogue', item: `${SITE_URL}/catalogue` },
+          { '@type': 'ListItem', position: 3, name: product.name, item: canonicalUrl },
+        ],
+      }
+    : null;
+
   return (
-    <ProductDetailClient
-      initialProduct={product}
-      productId={id}
-      initialRelatedProducts={relatedProducts}
-      whatsappNumber={whatsapp}
-    />
+    <>
+      {productJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        />
+      )}
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        />
+      )}
+      <ProductDetailClient
+        initialProduct={product}
+        productId={id}
+        initialRelatedProducts={relatedProducts}
+        whatsappNumber={whatsapp}
+      />
+    </>
   );
 }

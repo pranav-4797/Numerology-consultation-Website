@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
                 id="admin-email"
                 type="email"
                 {...register('email')}
-                placeholder="admin@divyaurja.com"
+                placeholder="admin@divyaurja.in"
                 className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-text placeholder:text-text/30 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               />
               {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}

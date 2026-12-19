@@ -395,7 +395,7 @@ export function generateReportHtml(
           <td style="width:55%;">
             <div class="brand-name">Divya Urja</div>
             <div class="brand-tagline">Energy, Vibrations & Remedies Consultation</div>
-            <div class="brand-tagline">contact@divyaurja.com | www.divyaurja.com</div>
+            <div class="brand-tagline">info@divyaurja.in | www.divyaurja.in</div>
           </td>
           <td style="width:45%;">
             <div class="report-title">Numerology Audit Report</div>
