@@ -176,54 +176,57 @@ export const PLANET_INFO: Record<string, PlanetDetail> = {
 
 export const ARROWS_DEFINITIONS = [
   {
-    name: 'Arrow of Intellect',
+    name: 'Arrow of Intellect (Mental Plane)',
     numbers: [4, 9, 2],
     descStrength: 'Excellent mental ability, analytical prowess, and strategic mind.',
     descWeak: 'Struggles with concentration, memory, or overly analytical delays.'
   },
   {
-    name: 'Arrow of Emotional Balance',
-    numbers: [2, 5, 8],
-    descStrength: 'Compassionate, emotionally balanced, stable in high stress.',
-    descWeak: 'Hypersensitive, emotional volatility, difficulty expressing feelings.'
+    name: 'Arrow of Spirituality (Emotional Plane)',
+    numbers: [3, 5, 7],
+    descStrength: 'Deep intuition, strong faith, emotional sensitivity, and interest in mystic sciences.',
+    descWeak: 'Skepticism, emotional void, lack of inner guidance.'
   },
   {
-    name: 'Arrow of Practicality',
+    name: 'Arrow of Practicality (Practical Plane)',
     numbers: [8, 1, 6],
-    descStrength: 'Highly grounded, capable of hard physical work and manifestation.',
-    descWeak: 'Impractical expectations, struggles to finish manual projects.'
+    descStrength: 'Highly grounded, capable of hard practical work and manifestation.',
+    descWeak: 'Impractical expectations, struggles to finish hands-on projects.'
   },
   {
-    name: 'Arrow of Planning',
+    name: 'Arrow of Planning (Thought Plane)',
     numbers: [4, 3, 8],
     descStrength: 'Superb organizational skills, foresight, and detailed plans.',
     descWeak: 'Disorganized lifestyle, failure to prepare for future challenges.'
   },
   {
-    name: 'Arrow of Will Power',
+    name: 'Arrow of Will Power (Will Plane)',
     numbers: [9, 5, 1],
     descStrength: 'Iron determination, persistence, refusal to accept defeat.',
     descWeak: 'Lack of self-discipline, easily discouraged by setbacks.'
   },
   {
-    name: 'Arrow of Activity',
+    name: 'Arrow of Activity (Action Plane)',
     numbers: [2, 7, 6],
     descStrength: 'Proactive, energetic, dynamic execution of ideas.',
-    descWeak: 'Procrastination, physical laziness, low drive.'
+    descWeak: 'Procrastination, hesitation, low physical drive.'
   },
   {
-    name: 'Arrow of Determination',
-    numbers: [1, 5, 9],
-    descStrength: 'Highly resilient, strong focused willpower to succeed.',
-    descWeak: 'Indecision, easily swayed by opinions of others.'
+    name: 'Golden Yog (Arrow of Prosperity)',
+    numbers: [4, 5, 6],
+    descStrength: 'Strong success and leadership potential, steady growth, and prosperity.',
+    descWeak: 'Arrow of Frustration: prone to high expectations leading to disappointment or feeling stuck.'
   },
   {
-    name: 'Arrow of Spirituality',
-    numbers: [3, 5, 7],
-    descStrength: 'Deep intuition, strong faith, interest in mystic sciences.',
-    descWeak: 'Skepticism, spiritual void, lack of inner guidance.'
+    name: 'Silver Yog (Arrow of Stability)',
+    numbers: [2, 5, 8],
+    descStrength: 'Emotional balance, property & stability focus, resilience under stress.',
+    descWeak: 'Hypersensitive, emotional volatility, difficulty expressing feelings.'
   }
 ];
+
+// Classic Chaldean unfavorable compound totals to avoid in name spelling suggestions
+export const UNFAVORABLE_COMPOUNDS: number[] = [13, 14, 16, 18, 26, 28, 29, 35, 38, 43, 44, 48];
 
 
 // Calculation Configurations

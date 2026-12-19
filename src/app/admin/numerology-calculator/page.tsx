@@ -6,12 +6,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, Save, Printer, FileText, RotateCcw, ChevronDown, ChevronUp,
   Sparkles, AlertCircle, Trash2, Calendar, User, Mail, Phone, Edit,
-  ArrowRight, BookOpen, Layers, Check, HelpCircle
+  ArrowRight, BookOpen, Layers, Check, HelpCircle, MessageCircle
 } from 'lucide-react';
 
 import {
   calculateNumerology,
   printReport,
+  printVectorReport,
+  detectArrows,
+  getPlanetName,
+  LO_SHU_LAYOUT,
+  VEDIC_LAYOUT,
   NumerologyReport
 } from '@/services/numerology';
 import {
@@ -29,6 +34,10 @@ export default function NumerologyCalculatorPage() {
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
+  const [mobileToCheck, setMobileToCheck] = useState('');
+  const [vehicleNo, setVehicleNo] = useState('');
+  const [houseNo, setHouseNo] = useState('');
+  const [showSecondaryInputs, setShowSecondaryInputs] = useState(false);
 
   // Loaded report id
   const [loadedReportId, setLoadedReportId] = useState<string | undefined>(undefined);
@@ -83,23 +92,26 @@ export default function NumerologyCalculatorPage() {
       const qDob = params.get('dob');
       const qPhone = params.get('phone');
       const qEmail = params.get('email');
+      const qGender = params.get('gender');
 
-      if (qName || qDob || qPhone || qEmail) {
+      if (qName || qDob || qPhone || qEmail || qGender) {
         setTimeout(() => {
           const nameVal = qName ? decodeURIComponent(qName) : '';
           const phoneVal = qPhone ? decodeURIComponent(qPhone) : '';
           const emailVal = qEmail ? decodeURIComponent(qEmail) : '';
+          const genderVal = qGender ? decodeURIComponent(qGender).toLowerCase() : 'male';
           if (qName) setName(nameVal);
           if (qDob) setDob(qDob);
           if (qPhone) setMobile(phoneVal);
           if (qEmail) setEmail(emailVal);
+          if (qGender && ['male', 'female', 'other'].includes(genderVal)) setGender(genderVal);
 
           if (qName && qDob) {
             try {
               const report = calculateNumerology(
                 nameVal,
                 qDob,
-                'male',
+                genderVal,
                 phoneVal,
                 emailVal,
                 '',
@@ -139,9 +151,9 @@ export default function NumerologyCalculatorPage() {
         gender || 'male',
         mobile || '',
         email || '',
-        '', // mobileToCheck
-        '', // vehicleNo
-        ''  // houseNo
+        mobileToCheck.trim(),
+        vehicleNo.trim(),
+        houseNo.trim()
       );
       setResult(report);
       setCustomRemedies(report.remedies?.lifestyle?.join('\n') || '');
@@ -167,6 +179,10 @@ export default function NumerologyCalculatorPage() {
     setMobile('');
     setEmail('');
     setNotes('');
+    setMobileToCheck('');
+    setVehicleNo('');
+    setHouseNo('');
+    setIsEditingGrids(false);
     setResult(null);
     setLoadedReportId(undefined);
     setCustomRemedies('');
@@ -240,11 +256,7 @@ export default function NumerologyCalculatorPage() {
     if (!result) return;
     
     const newGrid = result.loShuGrid.map(row => [...row]);
-    const baseVal = [
-      [4, 9, 2],
-      [3, 5, 7],
-      [8, 1, 6]
-    ][rIdx][cIdx];
+    const baseVal = LO_SHU_LAYOUT[rIdx][cIdx];
     
     const cleanVal = newVal.replace(new RegExp(`[^${baseVal}]`, 'g'), '');
     newGrid[rIdx][cIdx] = cleanVal || '';
@@ -254,42 +266,15 @@ export default function NumerologyCalculatorPage() {
     
     newGrid.forEach((row, ri) => {
       row.forEach((cellVal, ci) => {
-        const num = [
-          [4, 9, 2],
-          [3, 5, 7],
-          [8, 1, 6]
-        ][ri][ci];
+        const num = LO_SHU_LAYOUT[ri][ci];
         if (cellVal) {
           loShuFrequencies[num] = cellVal.length;
         }
       });
     });
 
-    const checkArrowStatus = (nums: number[]): 'strength' | 'weakness' | 'none' => {
-      const presentCount = nums.filter(n => loShuFrequencies[n] > 0).length;
-      if (presentCount === 3) return 'strength';
-      if (presentCount === 0) return 'weakness';
-      return 'none';
-    };
-
-    const newArrows = result.loShuArrows.map(arrow => {
-      if (arrow.name === 'Arrow of Frustration') {
-        const frustrationStatus = checkArrowStatus([4, 5, 6]);
-        return {
-          ...arrow,
-          type: frustrationStatus === 'weakness' ? ('weakness' as const) : ('none' as const),
-          status: frustrationStatus === 'weakness' ? 'Active (Frustration)' : 'Inactive',
-          meaning: frustrationStatus === 'weakness' ? 'Prone to high expectations leading to disappointment, feel stuck in career.' : 'Emotional resilience and steady progression.',
-        };
-      }
-      const type = checkArrowStatus(arrow.numbers);
-      const status = type === 'strength' ? 'Active (Strength)' : type === 'weakness' ? 'Active (Weakness)' : 'Inactive';
-      return {
-        ...arrow,
-        type,
-        status,
-      };
-    });
+    // Reuse detectArrows so arrow status AND meaning always stay in sync
+    const newArrows = detectArrows(loShuFrequencies);
 
     const loShuRepeated = Object.keys(loShuFrequencies)
       .map(Number)
@@ -323,11 +308,7 @@ export default function NumerologyCalculatorPage() {
     if (!result) return;
     
     const newGrid = result.vedicGrid.map(row => [...row]);
-    const baseVal = [
-      [3, 1, 9],
-      [6, 7, 5],
-      [2, 8, 4]
-    ][rIdx][cIdx];
+    const baseVal = VEDIC_LAYOUT[rIdx][cIdx];
     
     const cleanVal = newVal.replace(new RegExp(`[^${baseVal}]`, 'g'), '');
     newGrid[rIdx][cIdx] = cleanVal || '';
@@ -337,11 +318,7 @@ export default function NumerologyCalculatorPage() {
     
     newGrid.forEach((row, ri) => {
       row.forEach((cellVal, ci) => {
-        const num = [
-          [3, 1, 9],
-          [6, 7, 5],
-          [2, 8, 4]
-        ][ri][ci];
+        const num = VEDIC_LAYOUT[ri][ci];
         if (cellVal) {
           vedicFrequencies[num] = cellVal.length;
         }
@@ -351,21 +328,16 @@ export default function NumerologyCalculatorPage() {
     const strongList: string[] = [];
     const weakList: string[] = [];
     let totalScore = 0;
-    const maxScore = 90;
-
-    const PLANET_NAMES: Record<number, string> = {
-      1: 'Sun', 2: 'Moon', 3: 'Jupiter', 4: 'Rahu',
-      5: 'Mercury', 6: 'Venus', 7: 'Ketu', 8: 'Saturn', 9: 'Mars'
-    };
+    const maxScore = 900; // 9 planets * 100 max strength
 
     const newPlanetsAnalysis = result.planetsAnalysis.map(planet => {
-      const num = Object.keys(PLANET_NAMES).find(k => PLANET_NAMES[Number(k)] === planet.name);
-      if (!num) return planet;
-      const freq = vedicFrequencies[Number(num)] || 0;
-      const strengthPct = freq === 0 ? 0 : freq === 1 ? 60 : freq === 2 ? 85 : 100;
+      const planetNum = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => getPlanetName(n) === planet.name);
+      if (!planetNum) return planet;
+      const freq = vedicFrequencies[planetNum] || 0;
+      const strengthPct = freq === 0 ? 0 : freq === 1 ? 75 : freq === 2 ? 100 : 80;
       
-      if (strengthPct >= 85) strongList.push(planet.name);
-      if (strengthPct === 0) weakList.push(planet.name);
+      if (freq >= 1) strongList.push(planet.name);
+      if (freq === 0) weakList.push(planet.name);
       totalScore += strengthPct;
 
       return {
@@ -395,6 +367,44 @@ export default function NumerologyCalculatorPage() {
     }
     navigator.clipboard.writeText(result.aiReport);
     toast.success('Spiritual report copied to clipboard!');
+  };
+
+  // 1-tap WhatsApp send client summary
+  const handleWhatsAppShare = () => {
+    if (!result) {
+      toast.error('Run calculation first');
+      return;
+    }
+    const digits = (result.mobile || mobile).replace(/\D/g, '');
+    const waNumber = digits.length === 10 ? `91${digits}` : digits;
+    const summaryText = [
+      `Namaste ${result.name} 🙏`,
+      `Your Divya Urja Numerology Summary:`,
+      `• Moolank (Driver): ${result.driverNum}`,
+      `• Bhagyank (Destiny): ${result.conductorNum}`,
+      result.kuaNumber ? `• Kua Number: ${result.kuaNumber}` : null,
+      `• Name Compound: ${result.nameAnalysis.compoundNumber} → ${result.nameAnalysis.nameNumber}`,
+      `• Lucky Colors: ${result.luckySuggestions.colors.join(', ')}`,
+      `• Lucky Numbers: ${result.luckySuggestions.numbers.join(', ')}`,
+      customCrystals ? `• Suggested Crystal/Gem: ${customCrystals}` : null,
+      `— Divya Urja (https://divyaurja.in)`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const url = waNumber
+      ? `https://wa.me/${waNumber}?text=${encodeURIComponent(summaryText)}`
+      : `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  // Trigger vector browser print (crash-proof on iOS/Android Safari)
+  const handleVectorPrint = () => {
+    if (!result) {
+      toast.error('Run calculation first before printing');
+      return;
+    }
+    printVectorReport(result, loadedReportId, customRemedies, customYantra, customCrystals);
   };
 
   // Trigger print
@@ -474,8 +484,24 @@ export default function NumerologyCalculatorPage() {
             onClick={handlePrint}
             className="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-200 text-text/75 rounded-xl text-xs font-semibold hover:bg-gray-50 transition-all shadow-sm"
           >
-            <Printer className="w-3.5 h-3.5" /> Export PDF / Print
+            <Printer className="w-3.5 h-3.5" /> Export PDF
           </button>
+          <button
+            onClick={handleVectorPrint}
+            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 text-text/75 rounded-xl text-xs font-semibold hover:bg-gray-50 transition-all shadow-sm"
+            title="Crisp selectable vector PDF via browser Print (best for iOS/Android)"
+          >
+            <Printer className="w-3.5 h-3.5 text-teal-700" /> Vector Print
+          </button>
+          {result && (
+            <button
+              onClick={handleWhatsAppShare}
+              className="flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
+              title="Send consultation summary on WhatsApp"
+            >
+              <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+            </button>
+          )}
           {result && (
             <button
               onClick={() => setShowEditRemediesModal(true)}
@@ -582,6 +608,54 @@ export default function NumerologyCalculatorPage() {
               />
             </div>
 
+            {/* Optional Secondary Analyzers (Mobile, Vehicle, House) */}
+            <div className="border border-gray-100 rounded-xl bg-gray-50/70 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowSecondaryInputs(!showSecondaryInputs)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-text/70 hover:bg-gray-100/70 transition-colors"
+              >
+                <span>Mobile / Vehicle / House Checks</span>
+                {showSecondaryInputs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+              {showSecondaryInputs && (
+                <div className="p-3.5 pt-1 flex flex-col gap-3 border-t border-gray-100">
+                  <div>
+                    <label className="block text-[10px] font-bold text-text/60 mb-1">Mobile Number to Check</label>
+                    <input
+                      type="text"
+                      placeholder="10-digit number (defaults to client phone)"
+                      value={mobileToCheck}
+                      onChange={(e) => setMobileToCheck(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold text-text/60 mb-1">Vehicle Number</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. MH12AB1234"
+                        value={vehicleNo}
+                        onChange={(e) => setVehicleNo(e.target.value)}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs uppercase focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-text/60 mb-1">House / Flat No.</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. B-402"
+                        value={houseNo}
+                        onChange={(e) => setHouseNo(e.target.value)}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs uppercase focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               onClick={handleCalculate}
               className="w-full flex items-center justify-center gap-1.5 py-3 mt-2 bg-gradient-to-r from-primary to-primary/90 text-white font-bold rounded-xl shadow-md shadow-primary/10 hover:shadow-primary/20 hover:scale-[1.01] transition-all text-xs"
@@ -641,11 +715,12 @@ export default function NumerologyCalculatorPage() {
                     <div className="flex flex-col gap-6">
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                         {[
-                          { label: 'Birth Number', value: result.driverNum, desc: 'Personality vibration (Moolank)' },
+                          { label: 'Birth Number', value: result.driverNum, desc: 'Driver vibration (Moolank)' },
                           { label: 'Destiny Number', value: result.conductorNum, desc: 'Conductor / Destiny (Bhagyank)' },
+                          ...(result.kuaNumber ? [{ label: 'Kua Number', value: result.kuaNumber, desc: 'Lo Shu lucky direction energy' }] : []),
                           { label: 'Name Number', value: result.nameAnalysis.nameNumber, desc: 'Vibration of spelling expression' },
                           { label: 'Soul Urge Number', value: result.soulUrge, desc: 'Inner desire & spiritual motivation' },
-                          { label: 'Personality Number', value: result.personality, desc: 'Social persona & outer projection' },
+                          { label: 'Personality Number', value: result.personality, desc: 'Outer projection (name consonants)' },
                           { label: 'Expression Number', value: result.expression, desc: 'Overall expression vibration' },
                           { label: 'Maturity Number', value: result.maturityNum, desc: 'Attained power in second half of life' },
                           { label: 'Balance Number', value: result.balanceNum, desc: 'Guidance under crisis situations' },
@@ -665,6 +740,37 @@ export default function NumerologyCalculatorPage() {
                       </div>
 
                       {/* Compatibility Section */}
+                      {(result.mobileAnalysis?.value > 0 || result.vehicleAnalysis?.value > 0 || result.houseAnalysis?.value > 0) && (
+                        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm flex flex-col gap-3">
+                          <h3 className="text-xs font-bold text-text/60 uppercase tracking-wider border-b border-gray-100 pb-2">
+                            Mobile, Vehicle & House Checks
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            {result.mobileAnalysis?.value > 0 && (
+                              <div className="p-3 bg-teal-50/50 border border-teal-100 rounded-xl">
+                                <span className="block text-[9px] font-bold text-text/40 uppercase">Mobile Number</span>
+                                <span className="text-lg font-extrabold text-primary">{result.mobileAnalysis.value}</span>
+                                <p className="text-[10px] text-text/60 mt-0.5">{result.mobileAnalysis.planetInfluence} · {result.mobileAnalysis.luckyPercentage}% lucky</p>
+                              </div>
+                            )}
+                            {result.vehicleAnalysis?.value > 0 && (
+                              <div className="p-3 bg-amber-50/50 border border-amber-100 rounded-xl">
+                                <span className="block text-[9px] font-bold text-text/40 uppercase">Vehicle Number</span>
+                                <span className="text-lg font-extrabold text-amber-700">{result.vehicleAnalysis.value}</span>
+                                <p className="text-[10px] text-text/60 mt-0.5">{result.vehicleAnalysis.vibration} · {result.vehicleAnalysis.luckyScore}%</p>
+                              </div>
+                            )}
+                            {result.houseAnalysis?.value > 0 && (
+                              <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl">
+                                <span className="block text-[9px] font-bold text-text/40 uppercase">House / Flat No.</span>
+                                <span className="text-lg font-extrabold text-blue-700">{result.houseAnalysis.value}</span>
+                                <p className="text-[10px] text-text/60 mt-0.5">{result.houseAnalysis.planet} · {result.houseAnalysis.luckyScore}%</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm flex flex-col gap-4">
                         <div className="flex justify-between items-center border-b border-gray-100 pb-3">
                           <div>

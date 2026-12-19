@@ -48,3 +48,22 @@ export function calculateBirthdayNum(day: number): number {
 export function calculateAttitudeNum(day: number, month: number): number {
   return reduceNumber(day + month, false); // Attitude numbers are usually reduced to single digit
 }
+
+// Lo Shu Kua Number (from birth year & gender; maps 5 -> 2 for male, 8 for female)
+export function calculateKuaNumber(year: number, gender: string): number {
+  const lastTwo = Math.abs(year) % 100;
+  const reduced = reduceToSingleDigit(lastTwo);
+  const isFemale = gender?.toLowerCase() === 'female';
+  const isPost2000 = year >= 2000;
+
+  let kua: number;
+  if (isFemale) {
+    kua = reduceToSingleDigit((isPost2000 ? 6 : 4) + reduced);
+  } else {
+    kua = reduceToSingleDigit((isPost2000 ? 9 : 11) - reduced);
+  }
+
+  if (kua === 0) kua = 9;
+  if (kua === 5) return isFemale ? 8 : 2;
+  return kua;
+}

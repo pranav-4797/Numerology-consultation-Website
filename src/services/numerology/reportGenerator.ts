@@ -1,5 +1,5 @@
-import { DOB, PLANET_INFO, FRIENDLY_PLANETS, ENEMY_PLANETS, NEUTRAL_PLANETS, VOWELS, numerologyConfig, PlanetDetail } from './config';
-import { calculateBirthNumber, calculateBirthdayNum, calculateAttitudeNum, reduceNumber, reduceToSingleDigit } from './birthNumber';
+import { DOB, PLANET_INFO, FRIENDLY_PLANETS, ENEMY_PLANETS, NEUTRAL_PLANETS, VOWELS, UNFAVORABLE_COMPOUNDS, numerologyConfig, PlanetDetail } from './config';
+import { calculateBirthNumber, calculateBirthdayNum, calculateAttitudeNum, calculateKuaNumber, reduceNumber, reduceToSingleDigit } from './birthNumber';
 import { calculateLifePath, calculateConductorNumber } from './destinyNumber';
 import { calculateExpression } from './expression';
 import { calculateSoulUrge } from './soulUrge';
@@ -59,6 +59,7 @@ export interface NumerologyReport {
   vedicPlanetStrengthPct: number;
   driverNum: number;
   conductorNum: number;
+  kuaNumber?: number;
   luckyNumbers: number[];
   unluckyNumbers: number[];
 
@@ -226,12 +227,12 @@ export function generateAIReport(report: Omit<NumerologyReport, 'aiReport'>): st
 
 Dear ${report.name}, 
 
-Based on your birth signature profile calculated for the Date of Birth **${report.dob}**, you possess a highly unique vibrational design led by **Psychic/Personality/Driver Number ${report.personality}** and **Destiny/Conductor Number ${report.destiny}**.
+Based on your birth signature profile calculated for the Date of Birth **${report.dob}**, you possess a unique vibrational design led by **Moolank/Driver Number ${report.driverNum}** and **Bhagyank/Destiny/Conductor Number ${report.conductorNum}**${report.kuaNumber ? ` with **Kua Number ${report.kuaNumber}**` : ''}.
 
 #### Part 1: Core Vibrational Architecture
 Your **Life Path Number is ${report.lifePath}**. This governs your primary lesson and path of evolution in this incarnation. In daily life, this manifests as your primary vibrational frequency guiding your life's purpose and key milestones.
 
-Your **Destiny Number is ${report.destiny}** and your **Expression Number is ${report.expression}** calculated from the letters of your full name. The emotional blueprint of your soul is guided by **Soul Urge Number ${report.soulUrge}** (inner desires) and **Name Personality Number ${report.personality}** (outer projection).
+Your **Destiny/Conductor Number is ${report.conductorNum}** and your **Expression Number is ${report.expression}** calculated from the letters of your full name. The emotional blueprint of your soul is guided by **Soul Urge Number ${report.soulUrge}** (inner desires) and **Name Personality Number ${report.personality}** (outer impression from name consonants).
 
 #### Part 2: Grid Interpretations
 - **Lo Shu Grid**: Mapping your DOB digits reveals a strong presence in the **${strongArrows}**. Your grid is missing the number ${missingNumbersStr}, which indicates areas where you must consciously build stability, communication, and discipline using our custom lifestyle and color remedies.
@@ -281,6 +282,7 @@ export function calculateNumerology(
   // Core Numbers calculations
   const driverNum = calculateBirthNumber(dob.day);
   const conductorNum = calculateConductorNumber(dob);
+  const kuaNumber = calculateKuaNumber(dob.year, safeGender);
 
   const lifePath = calculateLifePath(dob);
   const expression = calculateExpression(cleanName);
@@ -321,18 +323,25 @@ export function calculateNumerology(
   const pin4 = reduceToSingleDigit(dob.month + dob.year);
   const pinnacles = [pin1, pin2, pin3, pin4];
 
-  // Exclude century digits (first 2 digits of 4-digit year) from Vedic and Lo Shu grid DOB digits list
-  const yearPart = (dob.year % 100).toString();
+  // Lo Shu Grid uses full 4-digit year; Vedic Grid excludes century digits (zero-padded 2-digit year)
+  const yearPart = String(dob.year % 100).padStart(2, '0');
   const vedicDobDigits = `${dob.day}${dob.month}${yearPart}`.replace(/\D/g, '');
 
   // Grid Calculations
-  const { loShuGrid, loShuFrequencies, loShuRepeated, loShuDominant, loShuArrows } = calculateLoShuGrid(vedicDobDigits, driverNum, conductorNum);
+  const { loShuGrid, loShuFrequencies, loShuRepeated, loShuDominant, loShuArrows } = calculateLoShuGrid(dobDigits, driverNum, conductorNum);
   const { vedicGrid, vedicFrequencies, vedicStrongPlanets, vedicWeakPlanets, vedicPlanetStrengthPct, luckyNumbers, unluckyNumbers, planetsAnalysis } = calculateVedicGrid(vedicDobDigits, driverNum, conductorNum);
 
   // Missing numbers in Lo Shu Grid (frequency is 0)
   const missingNumbers = Object.keys(loShuFrequencies)
     .map(Number)
     .filter(k => loShuFrequencies[k] === 0);
+
+  // Real lucky alphabets mapped to driver, conductor & friendly Chaldean planetary numbers
+  const compatibleNums = new Set([driverNum, conductorNum, ...(FRIENDLY_PLANETS[driverNum] || [])]);
+  const luckyAlphabets = Object.entries(numerologyConfig.alphabetMap)
+    .filter(([, val]) => compatibleNums.has(val))
+    .map(([letter]) => letter)
+    .slice(0, 8);
 
   // Name Analysis
   const nameAnalysis = {
@@ -341,7 +350,7 @@ export function calculateNumerology(
     personality,
     nameNumber: reduceToSingleDigit(expression),
     compoundNumber: cleanName.replace(/[^A-Z]/g, '').split('').reduce((s, c) => s + (numerologyConfig.alphabetMap[c] || 0), 0),
-    luckyAlphabets: ['A', 'E', 'I', 'O', 'U'].filter((_, idx) => (driverNum + idx) % 2 === 0),
+    luckyAlphabets,
     missingAlphabets: Array.from(karmicLessons).map(n => {
       const entry = Object.entries(numerologyConfig.alphabetMap).find(([_, val]) => val === n);
       return entry ? entry[0] : '';
@@ -349,21 +358,26 @@ export function calculateNumerology(
     suggestedSpellings: [] as string[]
   };
 
-  // Simple spelling variations suggestion
+  // Spelling variations filtered for auspicious Chaldean compound numbers & friendly vibration
   const baseName = cleanName;
-  const nameParts = baseName.split(' ');
+  const nameParts = baseName.split(/\s+/).filter(Boolean);
   if (nameParts.length > 0) {
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(' ');
-    const v1 = firstName + 'A' + (lastName ? ' ' + lastName : '');
-    const v2 = firstName + firstName.slice(-1) + (lastName ? ' ' + lastName : '');
-    const v3 = firstName + 'E' + (lastName ? ' ' + lastName : '');
+    const candidates = new Set<string>([
+      firstName + 'A' + (lastName ? ' ' + lastName : ''),
+      firstName + firstName.slice(-1) + (lastName ? ' ' + lastName : ''),
+      firstName + 'E' + (lastName ? ' ' + lastName : ''),
+      firstName + 'H' + (lastName ? ' ' + lastName : ''),
+      firstName + 'I' + (lastName ? ' ' + lastName : ''),
+    ]);
 
-    [v1, v2, v3].forEach(candidate => {
+    candidates.forEach(candidate => {
       const sum = candidate.replace(/[^A-Z]/g, '').split('').reduce((s, c) => s + (numerologyConfig.alphabetMap[c] || 0), 0);
       const red = reduceNumber(sum, true);
-      if ([1, 3, 5, 6].includes(reduceToSingleDigit(red))) {
-        nameAnalysis.suggestedSpellings.push(`${candidate} (Vibrates to ${red})`);
+      const single = reduceToSingleDigit(red);
+      if (!UNFAVORABLE_COMPOUNDS.includes(sum) && compatibleNums.has(single)) {
+        nameAnalysis.suggestedSpellings.push(`${candidate} (Compound ${sum} → ${red})`);
       }
     });
   }
@@ -538,7 +552,7 @@ export function calculateNumerology(
     destiny,
     expression,
     soulUrge,
-    personality: personalityNumVal,
+    personality,
     birthdayNum,
     maturityNum,
     attitudeNum,
@@ -566,6 +580,7 @@ export function calculateNumerology(
     vedicPlanetStrengthPct,
     driverNum,
     conductorNum,
+    kuaNumber,
     luckyNumbers,
     unluckyNumbers,
     planetsAnalysis,

@@ -35,7 +35,15 @@ export function detectArrows(frequencies: Record<number, number>): DetectedArrow
 
   const detected: DetectedArrow[] = ARROWS_DEFINITIONS.map(def => {
     const type = checkArrowStatus(def.numbers);
-    const status = type === 'strength' ? 'Active (Strength)' : type === 'weakness' ? 'Active (Weakness)' : 'Inactive';
+    const isGoldenYog = def.numbers.join('-') === '4-5-6';
+    const status =
+      type === 'strength'
+        ? 'Active (Strength)'
+        : type === 'weakness'
+        ? isGoldenYog
+          ? 'Active (Frustration)'
+          : 'Active (Weakness)'
+        : 'Inactive';
     const meaning = type === 'strength' ? def.descStrength : type === 'weakness' ? def.descWeak : 'Balanced energy lines.';
     return {
       name: def.name,
@@ -44,16 +52,6 @@ export function detectArrows(frequencies: Record<number, number>): DetectedArrow
       status,
       meaning,
     };
-  });
-
-  // Diagonal 4-5-6 empty (Frustration Arrow)
-  const frustrationStatus = checkArrowStatus([4, 5, 6]);
-  detected.push({
-    name: 'Arrow of Frustration',
-    type: frustrationStatus === 'weakness' ? 'weakness' : 'none',
-    numbers: [4, 5, 6],
-    status: frustrationStatus === 'weakness' ? 'Active (Frustration)' : 'Inactive',
-    meaning: frustrationStatus === 'weakness' ? 'Prone to high expectations leading to disappointment, feel stuck in career.' : 'Emotional resilience and steady progression.',
   });
 
   return detected;

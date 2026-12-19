@@ -6,7 +6,7 @@ import {
   deleteDoc,
   query,
   orderBy,
-  where,
+  limit,
   setDoc,
   Timestamp
 } from 'firebase/firestore';
@@ -50,9 +50,9 @@ export async function saveNumerologyReport(
   }
 }
 
-// Get All Reports
-export async function getNumerologyReports(): Promise<SavedNumerologyReport[]> {
-  const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'));
+// Get Recent Reports (paginated limit protects mobile memory & Firestore read costs)
+export async function getNumerologyReports(maxResults = 100): Promise<SavedNumerologyReport[]> {
+  const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'), limit(maxResults));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((doc) => ({
     id: doc.id,

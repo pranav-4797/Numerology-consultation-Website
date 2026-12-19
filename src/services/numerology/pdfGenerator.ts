@@ -26,6 +26,15 @@ function loadHtml2Pdf(): Promise<any> {
   });
 }
 
+function escapeHtml(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function generateReportHtml(
   result: NumerologyReport,
   loadedReportId: string | undefined,
@@ -33,6 +42,15 @@ export function generateReportHtml(
   customYantra: string,
   customCrystals: string
 ): string {
+  const safeName = escapeHtml(result.name);
+  const safeDob = escapeHtml(result.dob);
+  const safeGender = escapeHtml((result.gender || '').toUpperCase());
+  const safeMobile = escapeHtml(result.mobile || 'N/A');
+  const safeEmail = escapeHtml(result.email || 'N/A');
+  const safeReportId = escapeHtml(loadedReportId || 'TEMP-AUDIT');
+  const safeCustomRemedies = escapeHtml(customRemedies).replace(/\n/g, '<br>');
+  const safeCustomYantra = escapeHtml(customYantra);
+  const safeCustomCrystals = escapeHtml(customCrystals);
   const dateStr = new Date().toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'long',
@@ -74,7 +92,17 @@ export function generateReportHtml(
     .map(a => {
       const cls = a.type === 'strength' ? 'arrow-strength' : a.type === 'weakness' ? 'arrow-weakness' : 'arrow-neutral';
       const badge = a.type === 'strength' ? '<span class="badge badge-green">Strength</span>' : a.type === 'weakness' ? '<span class="badge badge-red">Missing</span>' : '<span class="badge badge-gray">Inactive</span>';
-      return `
+      const secondaryHtml =
+    result.mobileAnalysis?.value > 0 || result.vehicleAnalysis?.value > 0 || result.houseAnalysis?.value > 0
+      ? `
+      <table class="core-table" style="margin-top:10px;margin-bottom:14px;">
+        ${result.mobileAnalysis?.value > 0 ? `<tr><td class="cl">Mobile Vibration</td><td class="cv">${result.mobileAnalysis.value} (${result.mobileAnalysis.luckyPercentage}%)</td><td class="cl">Ruling Planet</td><td class="iv">${escapeHtml(result.mobileAnalysis.planetInfluence)}</td></tr>` : ''}
+        ${result.vehicleAnalysis?.value > 0 ? `<tr><td class="cl">Vehicle Number</td><td class="cv">${result.vehicleAnalysis.value} (${result.vehicleAnalysis.luckyScore}%)</td><td class="cl">Compatibility</td><td class="iv">${escapeHtml(result.vehicleAnalysis.compatibility)}</td></tr>` : ''}
+        ${result.houseAnalysis?.value > 0 ? `<tr><td class="cl">House / Flat Number</td><td class="cv">${result.houseAnalysis.value} (${result.houseAnalysis.luckyScore}%)</td><td class="cl">Home Energy</td><td class="iv">${escapeHtml(result.houseAnalysis.vibration)}</td></tr>` : ''}
+      </table>`
+      : '';
+
+  return `
         <tr class="${cls}">
           <td class="arrow-name">${a.name} <span class="arrow-nums">(${a.numbers.join('-')})</span></td>
           <td class="arrow-meaning">${a.meaning}</td>
@@ -84,9 +112,9 @@ export function generateReportHtml(
     })
     .join('');
 
-  // Convert markdown-style AI report to basic HTML
+  // Convert markdown-style AI report to safe HTML (escape first to prevent XSS)
   const formatAiReport = (text: string): string => {
-    return text
+    return escapeHtml(text)
       .replace(/####\s*(.+)/g, '<h4 class="ai-h4">$1</h4>')
       .replace(/###\s*(.+)/g, '<h3 class="ai-h3">$1</h3>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -111,6 +139,16 @@ export function generateReportHtml(
   const directionText = result.luckySuggestions.directions.join(' or ');
   const colorsText = result.luckySuggestions.colors.join(', ');
   const careersText = result.luckySuggestions.careers.join(', ');
+
+  const secondaryHtml =
+    result.mobileAnalysis?.value > 0 || result.vehicleAnalysis?.value > 0 || result.houseAnalysis?.value > 0
+      ? `
+      <table class="core-table" style="margin-top:10px;margin-bottom:14px;">
+        ${result.mobileAnalysis?.value > 0 ? `<tr><td class="cl">Mobile Vibration</td><td class="cv">${result.mobileAnalysis.value} (${result.mobileAnalysis.luckyPercentage}%)</td><td class="cl">Ruling Planet</td><td class="iv">${escapeHtml(result.mobileAnalysis.planetInfluence)}</td></tr>` : ''}
+        ${result.vehicleAnalysis?.value > 0 ? `<tr><td class="cl">Vehicle Number</td><td class="cv">${result.vehicleAnalysis.value} (${result.vehicleAnalysis.luckyScore}%)</td><td class="cl">Compatibility</td><td class="iv">${escapeHtml(result.vehicleAnalysis.compatibility)}</td></tr>` : ''}
+        ${result.houseAnalysis?.value > 0 ? `<tr><td class="cl">House / Flat Number</td><td class="cv">${result.houseAnalysis.value} (${result.houseAnalysis.luckyScore}%)</td><td class="cl">Home Energy</td><td class="iv">${escapeHtml(result.houseAnalysis.vibration)}</td></tr>` : ''}
+      </table>`
+      : '';
 
   return `
     <style>
@@ -399,7 +437,7 @@ export function generateReportHtml(
           </td>
           <td style="width:45%;">
             <div class="report-title">Numerology Audit Report</div>
-            <div class="report-meta"><strong>Report ID:</strong> ${loadedReportId || 'TEMP-AUDIT'}</div>
+            <div class="report-meta"><strong>Report ID:</strong> ${safeReportId}</div>
             <div class="report-meta"><strong>Date:</strong> ${dateStr}</div>
           </td>
         </tr></table>
@@ -409,23 +447,23 @@ export function generateReportHtml(
       <table class="info-table">
         <tr>
           <td class="il">Client Name</td>
-          <td class="iv"><strong>${result.name}</strong></td>
+          <td class="iv"><strong>${safeName}</strong></td>
           <td class="il">Date of Birth</td>
-          <td class="iv"><strong>${result.dob}</strong></td>
+          <td class="iv"><strong>${safeDob}</strong></td>
         </tr>
         <tr>
           <td class="il">Gender</td>
-          <td class="iv">${result.gender.toUpperCase()}</td>
+          <td class="iv">${safeGender}</td>
           <td class="il">Mobile</td>
-          <td class="iv">${result.mobile || 'N/A'}</td>
+          <td class="iv">${safeMobile}</td>
         </tr>
         <tr>
           <td class="il">Email</td>
-          <td class="iv" colspan="3">${result.email || 'N/A'}</td>
+          <td class="iv" colspan="3">${safeEmail}</td>
         </tr>
         <tr>
           <td class="il">Driver Number</td>
-          <td class="iv"><strong>${result.driverNum}</strong></td>
+          <td class="iv"><strong>${result.driverNum}</strong>${result.kuaNumber ? ` &nbsp;|&nbsp; Kua: <strong>${result.kuaNumber}</strong>` : ''}</td>
           <td class="il">Conductor Number</td>
           <td class="iv"><strong>${result.conductorNum}</strong></td>
         </tr>
@@ -517,16 +555,17 @@ export function generateReportHtml(
 
       <div class="remedy-box rb-teal">
         <div class="remedy-box-title">🔮 Core Remedies & Daily Habits</div>
-        <div class="remedy-content">${customRemedies}</div>
+        <div class="remedy-content">${safeCustomRemedies}</div>
       </div>
       <div class="remedy-box rb-amber">
         <div class="remedy-box-title">🔱 Suggested Yantras</div>
-        <div class="remedy-content">${customYantra}</div>
+        <div class="remedy-content">${safeCustomYantra}</div>
       </div>
       <div class="remedy-box rb-blue">
         <div class="remedy-box-title">💎 Crystals & Gemstones</div>
-        <div class="remedy-content">${customCrystals}</div>
+        <div class="remedy-content">${safeCustomCrystals}</div>
       </div>
+      ${secondaryHtml}
 
       <!-- 7. AI Report -->
       <h2 class="sec-title">7. Spiritual Interpretation</h2>
@@ -534,13 +573,43 @@ export function generateReportHtml(
 
       <!-- Footer -->
       <div class="pdf-footer">
-        <p><strong>Thank you for consulting Divya Urja!</strong></p>
-        <p>This is a computer-generated numerology audit report compiled by Divya Urja Admin.</p>
+        <p><strong>Thank you for consulting Divya Urja Numerology & Vastu Consultancy!</strong></p>
+        <p>WhatsApp / Phone: +91 98224 92488 &nbsp;|&nbsp; Website: https://divyaurja.in &nbsp;|&nbsp; Email: info@divyaurja.in</p>
         <p>© ${new Date().getFullYear()} Divya Urja — Energy, Vibrations & Remedies</p>
       </div>
 
     </div>
   `;
+}
+
+export function printVectorReport(
+  result: NumerologyReport,
+  loadedReportId: string | undefined,
+  customRemedies: string,
+  customYantra: string,
+  customCrystals: string
+): void {
+  if (typeof window === 'undefined') return;
+
+  const htmlContent = generateReportHtml(
+    result,
+    loadedReportId,
+    customRemedies,
+    customYantra,
+    customCrystals
+  );
+
+  const printWin = window.open('', '_blank', 'width=900,height=700');
+  if (!printWin) {
+    toast.error('Please allow pop-ups to open the crisp vector print view.');
+    return;
+  }
+
+  printWin.document.open();
+  printWin.document.write(
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Numerology Audit - ${escapeHtml(result.name)}</title><style>@media print { @page { size: A4 portrait; margin: 10mm; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }</style></head><body>${htmlContent}<script>window.onload=function(){setTimeout(function(){window.print();},250);};</script></body></html>`
+  );
+  printWin.document.close();
 }
 
 export async function printReport(
@@ -565,13 +634,15 @@ export async function printReport(
       customCrystals
     );
 
-    // Options for html2pdf
+    const isMobileViewport = window.innerWidth < 768;
+
+    // Options for html2pdf (lower canvas scale on mobile to avoid Safari/Chrome OOM crashes)
     const opt = {
       margin: [10, 10, 10, 10],
-      filename: `Numerology_Audit_${result.name.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
+      filename: `Numerology_Audit_${result.name.replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: isMobileViewport ? 0.92 : 0.98 },
       html2canvas: { 
-        scale: 2, 
+        scale: isMobileViewport ? 1.5 : 2, 
         useCORS: true, 
         logging: false,
         backgroundColor: '#ffffff'
@@ -586,6 +657,7 @@ export async function printReport(
     toast.success('PDF report downloaded successfully!', { id: toastId });
   } catch (error) {
     console.error('Failed to generate PDF:', error);
-    toast.error('Failed to generate PDF report. Please try again.', { id: toastId });
+    toast.error('Direct PDF failed on this device — opening crisp vector print view.', { id: toastId });
+    printVectorReport(result, loadedReportId, customRemedies, customYantra, customCrystals);
   }
 }
