@@ -1,4 +1,5 @@
 import { getBlogs } from '@/services/firestore';
+import { mergeWithSeoBlogs } from '@/data/seoBlogs';
 import BlogClient from './BlogClient';
 import type { Blog } from '@/types';
 
@@ -9,9 +10,10 @@ export default async function BlogPage() {
   let blogs: Blog[] = [];
   try {
     const rawBlogs = await getBlogs();
-    blogs = rawBlogs.filter((b) => b.status !== 'draft');
+    blogs = mergeWithSeoBlogs(rawBlogs);
   } catch (error) {
     console.error('Error server-side fetching blogs:', error);
+    blogs = mergeWithSeoBlogs([]);
   }
 
   return <BlogClient initialBlogs={blogs} />;

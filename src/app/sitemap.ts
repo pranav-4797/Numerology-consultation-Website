@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getBlogs, getProducts } from '@/services/firestore';
+import { mergeWithSeoBlogs } from '@/data/seoBlogs';
 
 export const dynamic = 'force-static';
 
@@ -7,12 +8,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://divyaurja.in').replace(/\/$/, '');
   const now = new Date().toISOString();
 
-  // Base public routes
+  // Base public routes + dedicated Maharashtra city SEO pages
   const routes: MetadataRoute.Sitemap = [
     { path: '', priority: 1, changeFrequency: 'weekly' as const },
     { path: '/services', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/catalogue', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/book', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/numerologist-in-akola', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/numerologist-in-pune', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/numerologist-in-mumbai', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/vastu-consultant-in-pune', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/online-numerology-consultation-maharashtra', priority: 0.9, changeFrequency: 'monthly' as const },
     { path: '/offers', priority: 0.85, changeFrequency: 'weekly' as const },
     { path: '/workshops', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/blog', priority: 0.8, changeFrequency: 'weekly' as const },
@@ -34,29 +40,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getProducts(),
   ]);
 
-  const blogRoutes: MetadataRoute.Sitemap = [];
-  if (blogsResult.status === 'fulfilled') {
-    const published = (blogsResult.value || []).filter(
-      (b) => b.status !== 'draft' && b.slug && b.slug !== 'placeholder'
-    );
-    for (const blog of published) {
-      let lastModifiedDate = new Date();
-      if (blog.publishedAt) {
-        const parsed = new Date(blog.publishedAt);
-        if (!isNaN(parsed.getTime())) {
-          lastModifiedDate = parsed;
-        }
-      }
-      blogRoutes.push({
-        url: `${baseUrl}/blog/${encodeURIComponent(blog.slug)}`,
-        lastModified: lastModifiedDate.toISOString(),
-        changeFrequency: 'monthly',
-        priority: 0.7,
-      });
-    }
-  } else {
+  const rawBlogs = blogsResult.status === 'fulfilled' ? blogsResult.value || [] : [];
+  if (blogsResult.status === 'rejected') {
     console.error('Error fetching blogs for sitemap:', blogsResult.reason);
   }
+
+  const publishedBlogs = mergeWithSeoBlogs(rawBlogs).filter(
+    (b) => b.slug && b.slug !== 'placeholder'
+  );
+  const blogRoutes: MetadataRoute.Sitemap = publishedBlogs.map((blog) => {
+    let lastModifiedDate = new Date();
+    if (blog.publishedAt) {
+      const parsed = new Date(blog.publishedAt);
+      if (!isNaN(parsed.getTime())) {
+        lastModifiedDate = parsed;
+      }
+    }
+    return {
+      url: `${baseUrl}/blog/${encodeURIComponent(blog.slug)}`,
+      lastModified: lastModifiedDate.toISOString(),
+      changeFrequency: 'monthly',
+      priority: 0.75,
+    };
+  });
 
   const productRoutes: MetadataRoute.Sitemap = [];
   if (productsResult.status === 'fulfilled') {

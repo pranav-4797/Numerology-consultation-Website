@@ -166,6 +166,34 @@ export default function Footer() {
         </div>
       </div>
 
+      {/* Maharashtra Service Locations (Internal SEO Links) */}
+      <div className="border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-400">
+          <span className="text-secondary font-semibold uppercase tracking-wider text-[10px]">
+            Serving Maharashtra:
+          </span>
+          <Link href="/numerologist-in-akola" className="hover:text-white transition-colors">
+            Numerologist in Akola
+          </Link>
+          <span className="text-white/20">•</span>
+          <Link href="/numerologist-in-pune" className="hover:text-white transition-colors">
+            Numerologist in Pune
+          </Link>
+          <span className="text-white/20">•</span>
+          <Link href="/numerologist-in-mumbai" className="hover:text-white transition-colors">
+            Numerologist in Mumbai
+          </Link>
+          <span className="text-white/20">•</span>
+          <Link href="/vastu-consultant-in-pune" className="hover:text-white transition-colors">
+            Vastu Consultant Pune
+          </Link>
+          <span className="text-white/20">•</span>
+          <Link href="/online-numerology-consultation-maharashtra" className="hover:text-white transition-colors">
+            All Maharashtra
+          </Link>
+        </div>
+      </div>
+
       {/* Bottom Bar */}
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">

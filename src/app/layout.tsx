@@ -37,18 +37,18 @@ export const metadata: Metadata = {
     template: '%s | Divya Urja',
   },
   description:
-    'Book authentic Numerology consultation, Vastu Shastra audit, Name Correction, and Loshu Grid analysis in Pune, Akola & online across India.',
+    'Book authentic Numerology consultation, Vastu Shastra audit, Name Correction, and Lo Shu Grid analysis in Akola, Pune, Mumbai & online across all of Maharashtra.',
   keywords: [
     'divya urja',
     'numerology consultation',
     'vastu shastra consultation',
     'name numerology correction',
     'loshu grid analysis',
-    'online numerologist india',
-    'numerologist in pune',
     'numerologist in akola',
+    'numerologist in pune',
+    'numerologist in mumbai',
+    'online numerologist maharashtra',
     'energized crystal bracelets',
-    'rudraksha and yantras',
   ],
   alternates: {
     canonical: SITE_URL,
@@ -101,7 +101,7 @@ const businessJsonLd = {
   logo: `${SITE_URL}/logo.jpg`,
   image: `${SITE_URL}/og-image.png`,
   description:
-    'Numerology, Vastu Shastra, Crystal Therapy, Name Correction, and Energy Science Consultancy serving Akola, Pune, Maharashtra, India & Worldwide online.',
+    'Numerology, Vastu Shastra, Crystal Therapy, Name Correction, and Energy Science Consultancy serving Akola, Pune, Mumbai, all 36 districts of Maharashtra, India & Worldwide online.',
   telephone: '+919822492488',
   priceRange: '₹₹',
   address: {

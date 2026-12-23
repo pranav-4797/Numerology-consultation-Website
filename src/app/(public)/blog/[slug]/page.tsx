@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getBlogs, getBlogBySlug } from '@/services/firestore';
+import { mergeWithSeoBlogs, getSeoBlogBySlug } from '@/data/seoBlogs';
 import BlogDetailClient from './BlogDetailClient';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://divyaurja.in').replace(/\/$/, '');
@@ -14,7 +15,7 @@ export const dynamic = 'force-static';
 export async function generateStaticParams() {
   try {
     const blogs = await getBlogs();
-    const published = (blogs || []).filter((b) => b.status !== 'draft');
+    const published = mergeWithSeoBlogs(blogs || []);
     const list = published.map((b) => ({ slug: encodeURIComponent(b.slug) }));
     if (!list.some((item) => item.slug === 'placeholder')) {
       list.push({ slug: 'placeholder' });
@@ -22,7 +23,10 @@ export async function generateStaticParams() {
     return list;
   } catch (error) {
     console.error('Error generating static params for blog:', error);
-    return [{ slug: 'placeholder' }];
+    return [
+      ...mergeWithSeoBlogs([]).map((b) => ({ slug: encodeURIComponent(b.slug) })),
+      { slug: 'placeholder' },
+    ];
   }
 }
 
@@ -35,10 +39,13 @@ export async function generateMetadata({
   const decodedSlug = slug ? decodeURIComponent(slug) : '';
 
   try {
-    const blog =
+    const firestoreBlog =
       decodedSlug && decodedSlug !== 'placeholder'
         ? await getBlogBySlug(decodedSlug)
         : null;
+    const blog =
+      (firestoreBlog && firestoreBlog.status !== 'draft' ? firestoreBlog : null) ||
+      getSeoBlogBySlug(decodedSlug);
 
     if (!blog || blog.status === 'draft') {
       return {
@@ -107,6 +114,9 @@ export default async function BlogDetailPage({
       }
     } catch (error) {
       console.error(`Error server-fetching blog slug "${decodedSlug}":`, error);
+    }
+    if (!blog) {
+      blog = getSeoBlogBySlug(decodedSlug);
     }
   }
 

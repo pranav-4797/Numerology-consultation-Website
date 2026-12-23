@@ -7,6 +7,7 @@ import SectionHeading from '@/components/ui/SectionHeading';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import EmptyState from '@/components/ui/EmptyState';
 import { getBlogs } from '@/services/firestore';
+import { mergeWithSeoBlogs } from '@/data/seoBlogs';
 import type { Blog } from '@/types';
 
 interface BlogClientProps {
@@ -20,7 +21,7 @@ export default function BlogClient({ initialBlogs }: BlogClientProps) {
     let isMounted = true;
     getBlogs()
       .then((data) => {
-        if (isMounted) setBlogs(data.filter((b) => b.status !== 'draft'));
+        if (isMounted) setBlogs(mergeWithSeoBlogs(data));
       })
       .catch((err) => console.error('Error refreshing blogs client side:', err));
 
