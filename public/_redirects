@@ -1,0 +1,5 @@
+# Cloudflare Pages fallback rewrites (mirrors firebase.json)
+# Static pre-rendered files (e.g. /blog/slug.html, /catalogue/id.html) are always served first.
+# Any deleted or newly added product/blog ID falls back cleanly to placeholder.html so the client app handles it.
+/blog/* /blog/placeholder.html 200
+/catalogue/* /catalogue/placeholder.html 200
