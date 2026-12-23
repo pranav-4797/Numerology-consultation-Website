@@ -73,7 +73,7 @@ service cloud.firestore {
         request.resource.data.message is string &&
         request.resource.data.name.size() <= 200 &&
         request.resource.data.message.size() <= 5000 &&
-        hasOnlyAllowedFields(['name','phone','email','message','createdAt','status','notes','followUpDate']);
+        hasOnlyAllowedFields(['name','phone','email','message','service','contacted','createdAt','status','notes','followUpDate']);
     }
     // Appointment bookings
     match /appointments/{appointmentId} {

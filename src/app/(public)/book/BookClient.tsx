@@ -227,6 +227,8 @@ export default function BookClient({ initialServices }: BookClientProps) {
         serviceId: data.serviceId,
         serviceTitle: serviceTitles,
         fees: displayFees,
+        date: new Date().toISOString().split('T')[0],
+        timeSlot: 'To be confirmed on WhatsApp',
         birthdate: data.birthdate,
         personalityNumber: cosmicProfile?.driver ?? null,
         destinyNumber: cosmicProfile?.conductor ?? null,
