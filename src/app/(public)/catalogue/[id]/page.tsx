@@ -6,7 +6,9 @@ import type { Product } from '@/types';
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://divyaurja.in').replace(/\/$/, '');
 
 function getShareableImageUrl(image?: string): string {
-  if (image && /^https?:\/\//i.test(image)) return image;
+  if (!image) return `${SITE_URL}/og-image.png`;
+  if (/^https?:\/\//i.test(image)) return image;
+  if (image.startsWith('/')) return `${SITE_URL}${image}`;
   return `${SITE_URL}/og-image.png`;
 }
 

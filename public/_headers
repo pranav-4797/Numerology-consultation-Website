@@ -8,6 +8,10 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Hashed static product WebP images served with unlimited Cloudflare bandwidth
+/images/products/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Cache static images cleanly
 /*.jpg
   Cache-Control: public, max-age=604800

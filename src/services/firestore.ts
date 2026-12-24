@@ -16,6 +16,7 @@ import {
   getCountFromServer,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { resolveOptimizedImage } from '@/utils/productImageResolver';
 import { fetchWithCache, invalidateCache } from '@/utils/cacheStore';
 export { invalidateCache };
 import type {
@@ -252,15 +253,32 @@ export async function registerForWorkshop(
 
 // ─── Products (Catalogue) ───────────────────────────────────
 
-export const getProducts = () => getCollection<Product>('products');
+function optimizeProduct(product: Product): Product {
+  return {
+    ...product,
+    image: resolveOptimizedImage(product.image),
+    ...(Array.isArray(product.images)
+      ? { images: product.images.map((img) => resolveOptimizedImage(img)) }
+      : {}),
+  };
+}
+
+export const getProducts = async (): Promise<Product[]> => {
+  const list = await getCollection<Product>('products');
+  return list.map(optimizeProduct);
+};
 export const getProductsByCategory = async (category: string): Promise<Product[]> => {
-  return fetchWithCache(`products_cat_${category}`, async () => {
+  const list = await fetchWithCache(`products_cat_${category}`, async () => {
     const q = query(collection(db, 'products'), where('category', '==', category), orderBy('createdAt', 'desc'));
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Product));
   });
+  return list.map(optimizeProduct);
 };
-export const getProductById = (id: string) => getDocById<Product>('products', id);
+export const getProductById = async (id: string): Promise<Product | null> => {
+  const product = await getDocById<Product>('products', id);
+  return product ? optimizeProduct(product) : null;
+};
 export const createProduct = (data: Record<string, unknown>) => createDocument('products', data);
 export const updateProduct = (id: string, data: Record<string, unknown>) => updateDocument('products', id, data);
 export const deleteProduct = (id: string) => deleteDocument('products', id);
