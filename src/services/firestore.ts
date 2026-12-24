@@ -101,24 +101,42 @@ async function deleteDocument(collectionName: string, id: string): Promise<void>
 
 // ─── Services ───────────────────────────────────────────────
 
-export const getServices = () => getCollection<Service>('services');
+function optimizeService(service: Service): Service {
+  return { ...service, image: resolveOptimizedImage(service.image) };
+}
+
+export const getServices = async (): Promise<Service[]> => {
+  const list = await getCollection<Service>('services');
+  return list.map(optimizeService);
+};
 export const getFeaturedServices = async (): Promise<Service[]> => {
-  return fetchWithCache('services_featured', async () => {
+  const list = await fetchWithCache('services_featured', async () => {
     const q = query(collection(db, 'services'), where('featured', '==', true));
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Service));
   });
+  return list.map(optimizeService);
 };
-export const getServiceById = (id: string) => getDocById<Service>('services', id);
+export const getServiceById = async (id: string): Promise<Service | null> => {
+  const item = await getDocById<Service>('services', id);
+  return item ? optimizeService(item) : null;
+};
 export const createService = (data: Record<string, unknown>) => createDocument('services', data);
 export const updateService = (id: string, data: Record<string, unknown>) => updateDocument('services', id, data);
 export const deleteService = (id: string) => deleteDocument('services', id);
 
 // ─── Workshops ──────────────────────────────────────────────
 
-export const getWorkshops = () => getCollection<Workshop>('workshops');
+function optimizeWorkshop(w: Workshop): Workshop {
+  return { ...w, image: resolveOptimizedImage(w.image) };
+}
+
+export const getWorkshops = async (): Promise<Workshop[]> => {
+  const list = await getCollection<Workshop>('workshops');
+  return list.map(optimizeWorkshop);
+};
 export const getUpcomingWorkshops = async (): Promise<Workshop[]> => {
-  return fetchWithCache('workshops_upcoming', async () => {
+  const list = await fetchWithCache('workshops_upcoming', async () => {
     const today = new Date().toISOString().split('T')[0];
     const q = query(
       collection(db, 'workshops'),
@@ -129,6 +147,7 @@ export const getUpcomingWorkshops = async (): Promise<Workshop[]> => {
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Workshop));
   }, { staleMs: 3 * 60 * 1000 });
+  return list.map(optimizeWorkshop);
 };
 export const getWorkshopById = (id: string) => getDocById<Workshop>('workshops', id);
 export const createWorkshop = (data: Record<string, unknown>) => createDocument('workshops', data);
@@ -137,9 +156,16 @@ export const deleteWorkshop = (id: string) => deleteDocument('workshops', id);
 
 // ─── Events ─────────────────────────────────────────────────
 
-export const getEvents = () => getCollection<Event>('events');
+function optimizeEvent(e: Event): Event {
+  return { ...e, poster: resolveOptimizedImage(e.poster) };
+}
+
+export const getEvents = async (): Promise<Event[]> => {
+  const list = await getCollection<Event>('events');
+  return list.map(optimizeEvent);
+};
 export const getUpcomingEvents = async (): Promise<Event[]> => {
-  return fetchWithCache('events_upcoming', async () => {
+  const list = await fetchWithCache('events_upcoming', async () => {
     const today = new Date().toISOString().split('T')[0];
     const q = query(
       collection(db, 'events'),
@@ -150,6 +176,7 @@ export const getUpcomingEvents = async (): Promise<Event[]> => {
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Event));
   });
+  return list.map(optimizeEvent);
 };
 export const getEventById = (id: string) => getDocById<Event>('events', id);
 export const createEvent = (data: Record<string, unknown>) => createDocument('events', data);
@@ -158,15 +185,23 @@ export const deleteEvent = (id: string) => deleteDocument('events', id);
 
 // ─── Blogs ──────────────────────────────────────────────────
 
-export const getBlogs = () => getCollection<Blog>('blogs', 'publishedAt');
+function optimizeBlog(b: Blog): Blog {
+  return { ...b, coverImage: resolveOptimizedImage(b.coverImage) };
+}
+
+export const getBlogs = async (): Promise<Blog[]> => {
+  const list = await getCollection<Blog>('blogs', 'publishedAt');
+  return list.map(optimizeBlog);
+};
 export const getBlogBySlug = async (slug: string): Promise<Blog | null> => {
-  return fetchWithCache(`blog_slug_${slug}`, async () => {
+  const item = await fetchWithCache(`blog_slug_${slug}`, async () => {
     const q = query(collection(db, 'blogs'), where('slug', '==', slug), limit(1));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return null;
     const d = snapshot.docs[0];
     return { id: d.id, ...d.data() } as Blog;
   });
+  return item ? optimizeBlog(item) : null;
 };
 export const getBlogById = (id: string) => getDocById<Blog>('blogs', id);
 export const createBlog = (data: Record<string, unknown>) => createDocument('blogs', data);
@@ -175,7 +210,10 @@ export const deleteBlog = (id: string) => deleteDocument('blogs', id);
 
 // ─── Testimonials ───────────────────────────────────────────
 
-export const getTestimonials = () => getCollection<Testimonial>('testimonials');
+export const getTestimonials = async (): Promise<Testimonial[]> => {
+  const list = await getCollection<Testimonial>('testimonials');
+  return list.map((item) => ({ ...item, photo: resolveOptimizedImage(item.photo) }));
+};
 export const getTestimonialById = (id: string) => getDocById<Testimonial>('testimonials', id);
 export const createTestimonial = (data: Record<string, unknown>) => createDocument('testimonials', data);
 export const updateTestimonial = (id: string, data: Record<string, unknown>) =>
@@ -184,7 +222,10 @@ export const deleteTestimonial = (id: string) => deleteDocument('testimonials', 
 
 // ─── Gallery ────────────────────────────────────────────────
 
-export const getGalleryImages = () => getCollection<GalleryImage>('gallery');
+export const getGalleryImages = async (): Promise<GalleryImage[]> => {
+  const list = await getCollection<GalleryImage>('gallery');
+  return list.map((item) => ({ ...item, url: resolveOptimizedImage(item.url) }));
+};
 export const createGalleryImage = (data: Record<string, unknown>) => createDocument('gallery', data);
 export const deleteGalleryImage = (id: string) => deleteDocument('gallery', id);
 

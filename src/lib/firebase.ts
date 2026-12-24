@@ -1,8 +1,13 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'dummy-api-key',
@@ -16,19 +21,29 @@ const firebaseConfig = {
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
+function createResilientFirestore(): Firestore {
+  if (typeof window === 'undefined') {
+    return getFirestore(app);
+  }
+  try {
+    return initializeFirestore(app, {
+      // Automatically falls back from streaming WebChannel to long-polling when
+      // flaky mobile networks/firewalls cause Listen/channel net::ERR_TIMED_OUT.
+      experimentalAutoDetectLongPolling: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    // Handles HMR re-initialization or private-mode browsers blocking IndexedDB
+    return getFirestore(app);
+  }
+}
+
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+export const db = createResilientFirestore();
 export const storage = getStorage(app);
 
-// Analytics - only initialize in the browser (not during SSR)
-let analytics: Analytics | null = null;
-if (typeof window !== 'undefined') {
-  isSupported().then((supported) => {
-    if (supported) {
-      analytics = getAnalytics(app);
-    }
-  });
-}
-export { analytics };
-
-export default app;
+// NOTE: GA4 (G-76SBG4PXZ8) is loaded ONCE in src/app/layout.tsx with strategy="lazyOnload"
+// to avoid duplicate gtag.js downloads, double-counted pageviews, and main-thread blocking.
+export const analytics = null;

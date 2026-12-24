@@ -8,7 +8,9 @@ export const revalidate = 3600;
 export default async function BookAppointmentPage() {
   let services: Service[] = [];
   try {
-    services = await getServices();
+    const rawServices = await getServices();
+    // Strip unused image field from /book RSC payload (BookClient never renders service images)
+    services = rawServices.map((s) => ({ ...s, image: '' }));
   } catch (error) {
     console.error('Error server-side fetching services for booking page:', error);
   }

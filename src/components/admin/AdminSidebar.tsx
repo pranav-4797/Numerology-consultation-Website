@@ -72,7 +72,7 @@ export default function AdminSidebar() {
       <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-100 shrink-0">
         <div className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center relative shadow-xs border border-gray-100">
           <NextImage
-            src="/logo.jpg"
+            src="/logo-128.webp"
             alt="Divya Urja Logo"
             width={36}
             height={36}

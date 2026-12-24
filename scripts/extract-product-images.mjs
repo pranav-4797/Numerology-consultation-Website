@@ -4,12 +4,10 @@ import sharp from 'sharp';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
 
-// Minimal .env.local reader (no extra dotenv dependency)
 function loadEnvLocal() {
   const envPath = path.resolve(process.cwd(), '.env.local');
   if (!fs.existsSync(envPath)) return;
-  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
-  for (const line of lines) {
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     const eq = trimmed.indexOf('=');
@@ -31,8 +29,42 @@ function imageFingerprint(dataUri) {
   return `${len}-${(hash >>> 0).toString(36)}`;
 }
 
+async function optimizeStaticAssets() {
+  // 1. Logo: 554x554 JPEG (53.4 KB) -> 128x128 WebP (~4 KB)
+  const logoSrc = path.resolve(process.cwd(), 'public/logo.jpg');
+  if (fs.existsSync(logoSrc)) {
+    const out = path.resolve(process.cwd(), 'public/logo-128.webp');
+    const buf = await sharp(logoSrc)
+      .resize({ width: 128, height: 128, fit: 'cover' })
+      .webp({ quality: 82 })
+      .toBuffer();
+    fs.writeFileSync(out, buf);
+    console.log(`✓ public/logo-128.webp (${(buf.length / 1024).toFixed(1)} KB)`);
+  }
+
+  // 2. Certificate: 1024x758 JPEG (212 KB) -> 640w & 1024w WebP
+  const certSrc = path.resolve(process.cwd(), 'public/certificates/advance-numerology-course.jpg');
+  if (fs.existsSync(certSrc)) {
+    const out640 = path.resolve(process.cwd(), 'public/certificates/advance-numerology-course-640.webp');
+    const out1024 = path.resolve(process.cwd(), 'public/certificates/advance-numerology-course.webp');
+    const buf640 = await sharp(certSrc)
+      .resize({ width: 640, withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer();
+    const buf1024 = await sharp(certSrc)
+      .resize({ width: 1024, withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+    fs.writeFileSync(out640, buf640);
+    fs.writeFileSync(out1024, buf1024);
+    console.log(`✓ advance-numerology-course-640.webp (${(buf640.length / 1024).toFixed(1)} KB)`);
+    console.log(`✓ advance-numerology-course.webp (${(buf1024.length / 1024).toFixed(1)} KB)`);
+  }
+}
+
 async function main() {
   loadEnvLocal();
+  await optimizeStaticAssets();
 
   const app = initializeApp({
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -44,69 +76,89 @@ async function main() {
   });
 
   const db = getFirestore(app);
-  const outDir = path.resolve(process.cwd(), 'public/images/products');
-  fs.mkdirSync(outDir, { recursive: true });
-
   const mapPath = path.resolve(process.cwd(), 'src/data/productImageMap.json');
   const existingMap = fs.existsSync(mapPath)
     ? JSON.parse(fs.readFileSync(mapPath, 'utf8'))
     : {};
 
-  const snapshot = await getDocs(collection(db, 'products'));
-  let convertedCount = 0;
-  let totalRawBytes = 0;
-  let totalWebpBytes = 0;
+  const targets = [
+    { col: 'products', fields: ['image', 'images'], maxW: 900, quality: 80 },
+    { col: 'services', fields: ['image'], maxW: 800, quality: 78 },
+    { col: 'workshops', fields: ['image'], maxW: 900, quality: 78 },
+    { col: 'events', fields: ['poster'], maxW: 900, quality: 78 },
+    { col: 'testimonials', fields: ['photo'], maxW: 256, quality: 80 },
+    { col: 'blogs', fields: ['coverImage'], maxW: 1000, quality: 80 },
+    { col: 'gallery', fields: ['url'], maxW: 1000, quality: 78 },
+  ];
 
-  for (const docSnap of snapshot.docs) {
-    const data = docSnap.data();
-    const id = docSnap.id;
-    const sources = [];
-    if (typeof data.image === 'string' && data.image.startsWith('data:image/')) {
-      sources.push(data.image);
+  let convertedCount = 0;
+  let totalRaw = 0;
+  let totalWebp = 0;
+
+  for (const { col, fields, maxW, quality } of targets) {
+    const outDir = path.resolve(process.cwd(), `public/images/${col}`);
+    let snapshot;
+    try {
+      snapshot = await getDocs(collection(db, col));
+    } catch (e) {
+      console.log(`! skipped ${col}: ${e.message}`);
+      continue;
     }
-    if (Array.isArray(data.images)) {
-      for (const img of data.images) {
-        if (typeof img === 'string' && img.startsWith('data:image/') && !sources.includes(img)) {
-          sources.push(img);
+
+    for (const docSnap of snapshot.docs) {
+      const data = docSnap.data();
+      const id = docSnap.id;
+      const sources = [];
+
+      for (const field of fields) {
+        const val = data[field];
+        if (typeof val === 'string' && val.startsWith('data:image/') && !sources.includes(val)) {
+          sources.push(val);
+        } else if (Array.isArray(val)) {
+          for (const item of val) {
+            if (typeof item === 'string' && item.startsWith('data:image/') && !sources.includes(item)) {
+              sources.push(item);
+            }
+          }
         }
       }
-    }
 
-    for (let idx = 0; idx < sources.length; idx++) {
-      const dataUri = sources[idx];
-      const fp = imageFingerprint(dataUri);
-      const commaIdx = dataUri.indexOf(',');
-      if (commaIdx === -1) continue;
-      const rawBuf = Buffer.from(dataUri.slice(commaIdx + 1), 'base64');
-      totalRawBytes += rawBuf.length;
+      for (let idx = 0; idx < sources.length; idx++) {
+        const dataUri = sources[idx];
+        const fp = imageFingerprint(dataUri);
+        if (existingMap[fp]) continue; // Already extracted!
 
-      const fileName = `${id}-${idx}-${fp.split('-')[1]}.webp`;
-      const filePath = path.join(outDir, fileName);
-      const publicUrl = `/images/products/${fileName}`;
+        const commaIdx = dataUri.indexOf(',');
+        if (commaIdx === -1) continue;
+        const rawBuf = Buffer.from(dataUri.slice(commaIdx + 1), 'base64');
+        totalRaw += rawBuf.length;
 
-      const webpBuf = await sharp(rawBuf)
-        .resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toBuffer();
+        fs.mkdirSync(outDir, { recursive: true });
+        const fileName = `${id}-${idx}-${fp.split('-')[1]}.webp`;
+        const filePath = path.join(outDir, fileName);
+        const publicUrl = `/images/${col}/${fileName}`;
 
-      fs.writeFileSync(filePath, webpBuf);
-      totalWebpBytes += webpBuf.length;
-      existingMap[fp] = publicUrl;
-      convertedCount++;
-      console.log(`✓ ${fileName}: ${(rawBuf.length / 1024).toFixed(1)} KB → ${(webpBuf.length / 1024).toFixed(1)} KB`);
+        const webpBuf = await sharp(rawBuf)
+          .resize({ width: maxW, height: maxW, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality })
+          .toBuffer();
+
+        fs.writeFileSync(filePath, webpBuf);
+        totalWebp += webpBuf.length;
+        existingMap[fp] = publicUrl;
+        convertedCount++;
+        console.log(`✓ ${col}/${fileName}: ${(rawBuf.length / 1024).toFixed(1)} KB → ${(webpBuf.length / 1024).toFixed(1)} KB`);
+      }
     }
   }
 
   fs.mkdirSync(path.dirname(mapPath), { recursive: true });
   fs.writeFileSync(mapPath, JSON.stringify(existingMap, null, 2) + '\n', 'utf8');
 
-  console.log(`\nDone! Converted ${convertedCount} image(s) from ${snapshot.size} product(s).`);
-  console.log(
-    `Total size: ${(totalRawBytes / 1024).toFixed(1)} KB → ${(totalWebpBytes / 1024).toFixed(1)} KB WebP (${(
-      (1 - totalWebpBytes / (totalRawBytes || 1)) *
-      100
-    ).toFixed(1)}% smaller)`
-  );
+  console.log(`\nDone! Newly extracted ${convertedCount} image(s).`);
+  if (convertedCount > 0) {
+    console.log(`Batch size: ${(totalRaw / 1024).toFixed(1)} KB → ${(totalWebp / 1024).toFixed(1)} KB WebP`);
+  }
   process.exit(0);
 }
 

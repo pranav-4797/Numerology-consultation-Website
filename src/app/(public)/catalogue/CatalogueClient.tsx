@@ -623,8 +623,12 @@ export default function CatalogueClient({ initialProducts, initialWhatsapp = '91
                     className="flex items-center gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50/50"
                   >
                     <img
-                      src={product.image || '/logo.jpg'}
+                      src={product.image || '/logo-128.webp'}
                       alt={product.name}
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-gray-100"
                     />
                     <div className="flex-1 min-w-0">

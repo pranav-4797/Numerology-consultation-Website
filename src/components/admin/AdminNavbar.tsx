@@ -75,7 +75,7 @@ export default function AdminNavbar() {
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center relative">
                   <NextImage
-                    src="/logo.jpg"
+                    src="/logo-128.webp"
                     alt="Divya Urja Logo"
                     width={32}
                     height={32}

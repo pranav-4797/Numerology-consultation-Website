@@ -160,7 +160,7 @@ function LanguageToggle({ compact = false }: { compact?: boolean }) {
       role="group"
       aria-label="Language selection"
     >
-      <Globe className="w-3.5 h-3.5 text-text/40 ml-1.5 mr-1 shrink-0" />
+      <Globe className="w-3.5 h-3.5 text-text/60 ml-1.5 mr-1 shrink-0" />
       <div className={`flex items-center gap-1 ${compact ? 'flex-1' : ''}`}>
         {languages.map((code) => (
           <button
@@ -271,10 +271,12 @@ export default function Navbar() {
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center shadow-md shadow-primary/20 group-hover:shadow-primary/40 transition-shadow relative shrink-0 ring-1 ring-amber-500/20">
               <Image
-                src="/logo.jpg"
+                src="/logo-128.webp"
                 alt="Divya Urja Logo"
                 width={44}
                 height={44}
+                priority
+                fetchPriority="high"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 unoptimized
               />

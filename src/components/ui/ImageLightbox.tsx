@@ -29,11 +29,15 @@ export default function ImageLightbox({ src, alt, className = '', containerClass
   return (
     <>
       {/* Clickable Image */}
-      <div className={`cursor-pointer ${containerClassName}`} onClick={() => setIsOpen(true)}>
+      <div className={`cursor-pointer aspect-[16/10] w-full flex items-center justify-center overflow-hidden ${containerClassName}`} onClick={() => setIsOpen(true)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt={alt}
+          width={640}
+          height={400}
+          loading="lazy"
+          decoding="async"
           className={className}
         />
         {/* Tap hint on mobile */}

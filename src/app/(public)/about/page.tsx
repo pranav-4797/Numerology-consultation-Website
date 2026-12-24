@@ -119,7 +119,13 @@ export default function AboutPage() {
               <div className="relative">
                 <div className="w-full h-[480px] rounded-3xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden relative shadow-sm group">
                   <img
-                    src="/certificates/advance-numerology-course.jpg"
+                    src="/certificates/advance-numerology-course-640.webp"
+                    srcSet="/certificates/advance-numerology-course-640.webp 640w, /certificates/advance-numerology-course.webp 1024w"
+                    sizes="(max-width: 640px) 92vw, 606px"
+                    width={640}
+                    height={474}
+                    loading="lazy"
+                    decoding="async"
                     alt="Certificate of Completion"
                     className="w-full h-full object-contain p-4 group-hover:scale-102 transition-transform duration-500"
                   />

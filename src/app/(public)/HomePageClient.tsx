@@ -107,14 +107,20 @@ export default function HomePageClient({
               <div className="relative">
                 <div className="w-full h-96 rounded-3xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden relative shadow-sm group">
                   <img
-                    src="/certificates/advance-numerology-course.jpg"
+                    src="/certificates/advance-numerology-course-640.webp"
+                    srcSet="/certificates/advance-numerology-course-640.webp 640w, /certificates/advance-numerology-course.webp 1024w"
+                    sizes="(max-width: 640px) 92vw, 606px"
+                    width={640}
+                    height={474}
+                    loading="lazy"
+                    decoding="async"
                     alt="Certificate of Completion"
                     className="w-full h-full object-contain p-4 group-hover:scale-102 transition-transform duration-500"
                   />
                 </div>
                 <div className="absolute -bottom-3 -right-3 sm:-bottom-6 sm:-right-6 px-4 py-3 sm:px-6 sm:py-4 bg-white rounded-2xl shadow-xl border border-gray-100">
                   <p className="text-2xl sm:text-3xl font-bold text-primary">8+</p>
-                  <p className="text-[10px] sm:text-xs text-text/50">Years Experience</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-gray-700">Years Experience</p>
                 </div>
               </div>
             </ScrollReveal>
@@ -176,7 +182,7 @@ export default function HomePageClient({
             </>
           ) : (
             <div className="text-center py-12">
-              <p className="text-text/50">Services coming soon. Stay tuned!</p>
+              <p className="text-gray-600">Services coming soon. Stay tuned!</p>
             </div>
           )}
         </div>
@@ -207,7 +213,7 @@ export default function HomePageClient({
                   <h3 className="font-playfair text-lg font-bold text-white mb-3">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-gray-400 leading-relaxed">{item.description}</p>
+                  <p className="text-sm text-gray-300 leading-relaxed">{item.description}</p>
                 </motion.div>
               </ScrollReveal>
             ))}
